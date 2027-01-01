@@ -110,7 +110,7 @@ def website_scan():
             result = {'verdict': v, 'score': s, 'reasons': r}
     return render_template('website.html', result=result)
 
-@app.route('/image-scan', methods=['GET', 'POST'])
+@app.route('/scan/image', methods=['GET', 'POST'])
 def image_scan():
     result = None
     if request.method == 'POST':
