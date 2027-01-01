@@ -40,7 +40,10 @@ def analyse(text):
         (r'\b(urgent|immediately|act now|within 24 hours|suspended)\b', 15, 'Uses urgency or pressure language'),
         (r'\b(password|otp|cvv|pin|bank details)\b', 20, 'Mentions sensitive credentials or banking details'),
         (r'\b(prize|winner|lottery|free gift|claim now)\b', 15, 'Uses unexpected prize or reward language'),
-        (r'\b(click here|login now|sign in now)\b', 10, 'Pressures the reader to click or sign in')]
+        (r'\b(click here|login now|sign in now)\b', 10, 'Pressures the reader to click or sign in'),
+        (r'\b(account|access).{0,30}\b(locked|suspended|restricted|blocked|disabled)\b', 25, 'Claims account is locked or restricted'),
+        (r'\bsuspicious (content|activity|login|transaction)\b', 15, 'Mentions suspicious activity'),
+        (r'\b(contact support|secure your account|restore access|unlock your account)\b', 15, 'Asks user to contact support or restore access')]
     for pattern, points, reason in checks:
         if re.search(pattern, t):
             score += points
@@ -111,6 +114,7 @@ def website_scan():
     return render_template('website.html', result=result)
 
 @app.route('/scan/image', methods=['GET', 'POST'])
+@app.route('/image-scan', methods=['GET', 'POST'])
 def image_scan():
     result = None
     if request.method == 'POST':
@@ -121,10 +125,9 @@ def image_scan():
             flash('OCR engine not available on server.')
         else:
             try:
-                im = Image.open(f.stream)
-                if im.width * im.height > 4000000:
-                    raise ValueError('Image too large (max ~4 megapixels)')
-                ocr_result, _ = _ocr_engine(np.array(im.convert('RGB')))
+                im = Image.open(f.stream).convert('RGB')
+                im.thumbnail((1200, 1200))
+                ocr_result, _ = _ocr_engine(np.array(im))
                 extracted = ' '.join(item[1] for item in ocr_result).strip() if ocr_result else ''
                 if not extracted:
                     flash('No text found in image. Try a clearer screenshot.')
